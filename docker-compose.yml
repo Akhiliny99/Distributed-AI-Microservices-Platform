@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: microservices-redis
+    ports:
+      - "6379:6379"
+
+  gateway:
+    build: .
+    container_name: gateway-service
+    command: uvicorn gateway.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+
+  churn-worker:
+    build: .
+    container_name: churn-worker-service
+    command: python -m workers.churn_worker
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+
+  forecast-worker:
+    build: .
+    container_name: forecast-worker-service
+    command: python -m workers.forecast_worker
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
